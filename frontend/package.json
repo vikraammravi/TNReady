@@ -1,6 +1,6 @@
 {
   "name": "tnready-extension",
-  "description": "TN visa eligibility checker for Canadian tech professionals",
+  "description": "TN visa eligibility checker for tech professionals",
   "private": true,
   "version": "0.1.0",
   "type": "module",

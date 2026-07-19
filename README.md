@@ -1,6 +1,6 @@
 # TNReady
 
-A Chrome extension + FastAPI backend that helps Canadian tech professionals check **TN visa eligibility** against any company job posting in real time.
+A Chrome extension + FastAPI backend that helps tech professionals check **TN visa eligibility** against any company job posting in real time.
 
 ## What it does
 

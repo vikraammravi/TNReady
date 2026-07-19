@@ -48,7 +48,7 @@ export default defineConfig({
     return {
       name: "TNReady",
       description:
-        "TN visa eligibility checker for Canadian tech professionals — works on any company job posting.",
+        "TN visa eligibility checker for tech professionals — works on any company job posting.",
       homepage_url: "https://github.com/vikraammravi/TNReady",
       permissions: ["storage", "activeTab", "scripting"],
       host_permissions: [

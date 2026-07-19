@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-07-18
 
-TNReady helps Canadian tech professionals estimate TN visa eligibility for a job posting. This policy explains what data we process and what we do not.
+TNReady helps tech professionals estimate TN visa eligibility for a job posting. This policy explains what data we process and what we do not.
 
 ## What TNReady accesses
 
