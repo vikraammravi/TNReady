@@ -1,13 +1,16 @@
-import { API_BASE } from "../utils/config";
+import { API_BASE, SHARED_SECRET } from "../utils/config";
+import { captureException, initSentry } from "../utils/sentry";
 import type { AnalyzeMessage } from "../utils/types";
 import {
   setPendingAnalysis,
   setCachedAnalysis,
 } from "./popup/storage";
 
-const REQUEST_TIMEOUT_MS = 30_000;
+const REQUEST_TIMEOUT_MS = 60_000;
 
 export default defineBackground(() => {
+  void initSentry("background");
+
   browser.runtime.onMessage.addListener(
     (message: AnalyzeMessage, _sender, sendResponse) => {
       if (message.type !== "ANALYZE") return;
@@ -15,9 +18,16 @@ export default defineBackground(() => {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (SHARED_SECRET) {
+        headers["X-TNReady-Client"] = SHARED_SECRET;
+      }
+
       fetch(`${API_BASE}/analyze`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         signal: controller.signal,
         body: JSON.stringify({
           resume_text: message.resumeText,
@@ -47,9 +57,10 @@ export default defineBackground(() => {
           sendResponse({ ok: true, data });
         })
         .catch(async (err) => {
+          captureException(err);
           const msg =
             err?.name === "AbortError"
-              ? "Analysis timed out after 30 seconds. Please retry."
+              ? "Analysis timed out after 60 seconds. Please retry."
               : String(err);
           await setPendingAnalysis({ status: "error", error: msg });
           sendResponse({ ok: false, error: msg });

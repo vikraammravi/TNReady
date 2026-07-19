@@ -1,4 +1,5 @@
 from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -21,29 +22,32 @@ class DutyMatch(BaseModel):
 
 
 class LLMOutput(BaseModel):
-    """Raw structured output Gemini fills.
+    """Structured fields filled by the LLM (tool/JSON schema).
 
-    Note: keyword_match_score / matched_keywords / missing_keywords are computed
-    in Python from jd_required_keywords ∩ resume_skills — NOT eyeballed by the LLM.
+    Keyword score fields live on AnalysisResponse and are computed in Python
+    (see scoring.py) — never ask the model for them.
+
+    List fields intentionally have no maxItems in the schema: Groq rejects the
+    whole tool call if the model exceeds maxItems. Truncate in chains.py after.
     """
 
     status: Literal["eligible", "needs_work", "not_eligible"]
     tn_category: str
     confidence_label: Literal["high", "medium", "low"]
     degree_match: bool
-    duty_matches: list[DutyMatch] = Field(..., max_length=5)
-    risk_flags: list[str] = Field(..., max_length=5)
+    duty_matches: list[DutyMatch]
+    risk_flags: list[str]
     sponsorship_status: Literal["sponsors", "does_not_sponsor", "unstated"]
-    visa_types_mentioned: list[str] = Field(..., max_length=10)
-    sponsorship_evidence: str = Field(..., max_length=150)
+    visa_types_mentioned: list[str]
+    sponsorship_evidence: str
 
     jd_required_keywords: list[str] = Field(
-        ..., max_length=20,
-        description="Concrete technical nouns extracted ONLY from JD's Requirements/Qualifications/Must-Have sections."
+        ...,
+        description="Concrete technical nouns extracted ONLY from JD's Requirements/Qualifications/Must-Have sections. Aim for the 20 most important.",
     )
     resume_skills: list[str] = Field(
-        ..., max_length=25,
-        description="Concrete technical nouns extracted from the entire resume."
+        ...,
+        description="Concrete technical nouns extracted from the entire resume. Aim for the 25 most senior/relevant.",
     )
 
 

@@ -63,7 +63,7 @@ export function ReadyScreen({
         </div>
       </div>
       <p className="muted" style={{ marginTop: 14, marginBottom: 14 }}>
-        Open a LinkedIn job posting in the active tab, then run the analysis.
+        Open any company job posting in the active tab, then run the analysis.
       </p>
       <button className="btn" onClick={onAnalyze}>
         Check TN Eligibility
@@ -93,20 +93,23 @@ export function AnalyzingScreen({ stage }: { stage: number }) {
 export function ErrorScreen({
   message,
   onRetry,
+  onBack,
 }: {
   message: string;
   onRetry: () => void;
+  onBack: () => void;
 }) {
   return (
     <>
       <div className="error">{message}</div>
-      <button
-        className="btn secondary"
-        onClick={onRetry}
-        style={{ marginTop: 14 }}
-      >
-        Back
-      </button>
+      <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+        <button className="btn" onClick={onRetry} style={{ flex: 1 }}>
+          Try again
+        </button>
+        <button className="btn secondary" onClick={onBack} style={{ flex: 1 }}>
+          Back
+        </button>
+      </div>
     </>
   );
 }

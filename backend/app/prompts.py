@@ -5,7 +5,7 @@ Source of truth: USMCA Appendix 2 to Annex 16-A (formerly NAFTA Appendix 1603.D.
 cross-referenced with the US DOL Occupational Outlook Handbook (OOH) duty descriptions
 used by CBP officers during port-of-entry adjudication.
 
-The full TN profession list is reproduced below so Gemini has the complete ruleset
+The full TN profession list is reproduced below so the LLM has the complete ruleset
 in context — no retrieval needed.
 """
 
@@ -173,7 +173,8 @@ Apply them strictly — a wrong verdict here costs the user a denied entry.
 OUTPUT_INSTRUCTIONS = """
 === OUTPUT REQUIREMENTS ===
 
-Return ONLY a JSON object matching the AnalysisResponse schema. No prose, no markdown.
+Return ONLY a JSON object matching the LLMOutput schema. No prose, no markdown.
+Do NOT invent keyword_match_score / matched_keywords / missing_keywords — those are computed in Python.
 
 Field-by-field guidance:
 
@@ -261,4 +262,4 @@ def build_user_prompt(resume_text: str, job_description: str) -> str:
 === JOB DESCRIPTION ===
 {job_description}
 
-Return the AnalysisResponse JSON object now."""
+Return the LLMOutput JSON object now."""

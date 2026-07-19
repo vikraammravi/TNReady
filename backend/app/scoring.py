@@ -55,6 +55,10 @@ def _normalize(term: str) -> str:
     return SYNONYMS.get(t, t)
 
 
+# Cap missing list for UI; matched stays uncapped so the score stays accurate.
+MAX_MISSING_KEYWORDS = 10
+
+
 @lru_cache(maxsize=256)
 def _keyword_pattern(keyword_norm: str) -> re.Pattern[str]:
     """Compile and cache word-boundary regex for a normalized keyword."""
@@ -99,4 +103,4 @@ def compute_keyword_score(
 
     total = len(matched) + len(missing)
     score = round(100 * len(matched) / total) if total else 50
-    return score, matched, missing[:10]
+    return score, matched, missing[:MAX_MISSING_KEYWORDS]

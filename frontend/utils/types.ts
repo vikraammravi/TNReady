@@ -30,3 +30,10 @@ export interface AnalyzeMessage {
 export interface ScrapeMessage {
   type: "SCRAPE_JD";
 }
+
+export interface ScrapeResponse {
+  jobDescription: string;
+  layer: string;
+  length: number;
+  site?: string;
+}

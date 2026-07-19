@@ -14,7 +14,11 @@ import {
   CachedAnalysis,
   PendingAnalysis,
 } from "./storage";
-import { isLinkedInTab, getCacheKey } from "../../utils/helpers";
+import { getCacheKey } from "../../utils/helpers";
+import { MIN_JD_CHARS } from "../../utils/scrapeLimits";
+import { captureException } from "../../utils/sentry";
+import { isScrapableTab, matchSiteId, siteLabel } from "../../utils/sites";
+import type { ScrapeResponse } from "../../utils/types";
 import {
   UploadScreen,
   ReadyScreen,
@@ -25,6 +29,57 @@ import {
 } from "./components";
 
 type Screen = "upload" | "ready" | "analyzing" | "result" | "error" | "history";
+
+async function tryScrapeMessage(tabId: number): Promise<ScrapeResponse> {
+  return await browser.tabs.sendMessage(tabId, { type: "SCRAPE_JD" });
+}
+
+/** Inject content script if the page was opened before the extension loaded. */
+async function scrapeJobDescription(tabId: number): Promise<ScrapeResponse> {
+  try {
+    return await tryScrapeMessage(tabId);
+  } catch (e: any) {
+    const message = e?.message ?? String(e);
+    if (!message.includes("Receiving end does not exist")) throw e;
+
+    try {
+      // WXT emits the content entrypoint as content-scripts/content.js in .output/
+      await browser.scripting.executeScript({
+        target: { tabId },
+        files: ["/content-scripts/content.js"],
+      });
+      return await tryScrapeMessage(tabId);
+    } catch {
+      throw new Error(
+        "TNReady could not read this page. Refresh the job posting, reload the extension on chrome://extensions, then try again.",
+      );
+    }
+  }
+}
+
+function scrapeFailureMessage(
+  url: string | undefined,
+  scrape: ScrapeResponse | null | undefined,
+): string {
+  const site = matchSiteId(url);
+  const layer = scrape?.layer ?? "NONE";
+  const length = scrape?.length ?? 0;
+  const adapter = scrape?.site ?? (site ? siteLabel(site) : "generic");
+  const diag = `scraper: ${layer}, adapter: ${adapter}`;
+
+  if (length > 0 && length < MIN_JD_CHARS) {
+    return (
+      `Job description looks incomplete (only ${length} characters found). ` +
+      `Expand "Show more" / "See more" on the posting and try again. (${diag})`
+    );
+  }
+
+  return (
+    `Couldn't find a job description on this page. ` +
+    `Open the full job posting (not a search list or careers homepage), ` +
+    `make sure the description is visible, and try again. (${diag})`
+  );
+}
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("upload");
@@ -76,12 +131,10 @@ export default function App() {
           active: true,
           currentWindow: true,
         });
-        if (tab?.id && isLinkedInTab(tab.url)) {
-          const scrape = await browser.tabs.sendMessage(tab.id, {
-            type: "SCRAPE_JD",
-          });
+        if (tab?.id && isScrapableTab(tab.url)) {
+          const scrape = await scrapeJobDescription(tab.id);
           const jd = scrape?.jobDescription;
-          if (jd && jd.length >= 200) {
+          if (jd && jd.length >= MIN_JD_CHARS) {
             const key = getCacheKey(tab.url, jd);
             const cached = await getCachedAnalysis(key);
             if (
@@ -95,7 +148,7 @@ export default function App() {
           }
         }
       } catch {
-        // Not on LinkedIn or content script not loaded
+        // Content script not ready — ignore on popup open
       }
     }
     init();
@@ -157,21 +210,17 @@ export default function App() {
       });
       if (!tab?.id) throw new Error("No active tab.");
 
-      if (!isLinkedInTab(tab.url)) {
+      if (!isScrapableTab(tab.url)) {
         throw new Error(
-          "TNReady works on LinkedIn job postings. Open a job at linkedin.com/jobs and try again.",
+          "Open a company job posting in your browser (https page), then try again. Chrome settings pages and the extension store can't be scanned.",
         );
       }
 
       setAnalyzeStage(1);
-      const scrape = await browser.tabs.sendMessage(tab.id, {
-        type: "SCRAPE_JD",
-      });
+      const scrape = await scrapeJobDescription(tab.id);
       const jobDescription = scrape?.jobDescription;
-      if (!jobDescription || jobDescription.length < 200) {
-        throw new Error(
-          "Couldn't find a job description on this tab. Open the full job posting (click a job from the list) and try again.",
-        );
+      if (!jobDescription || jobDescription.length < MIN_JD_CHARS) {
+        throw new Error(scrapeFailureMessage(tab.url, scrape));
       }
 
       const cacheKey = getCacheKey(tab.url, jobDescription);
@@ -191,6 +240,7 @@ export default function App() {
       setResult(resp.data as AnalysisResponse);
       setScreen("result");
     } catch (e: any) {
+      captureException(e);
       await clearPendingAnalysis();
       setError(e?.message ?? String(e));
       setScreen("error");
@@ -228,7 +278,7 @@ export default function App() {
     <div className="app" key={screen}>
       <header className="header">
         <div className="brand">
-          <div className="brand-mark">🍁</div>
+          <div className="brand-mark">TN</div>
           <h1>TNReady</h1>
         </div>
         {showHeaderActions && (
@@ -270,7 +320,8 @@ export default function App() {
       {screen === "error" && (
         <ErrorScreen
           message={error}
-          onRetry={() => setScreen(resumeText ? "ready" : "upload")}
+          onRetry={handleAnalyze}
+          onBack={() => setScreen(resumeText ? "ready" : "upload")}
         />
       )}
     </div>

@@ -23,7 +23,7 @@ export function HistoryScreen({
           <div className="empty-icon">📋</div>
           <div className="muted">No analyses yet</div>
           <div className="dim">
-            Check a LinkedIn job posting to see results here
+            Check a job posting to see results here
           </div>
         </div>
         <button className="btn secondary" onClick={onBack}>

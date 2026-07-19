@@ -1,7 +1,13 @@
 fastapi
 uvicorn[standard]
+gunicorn
 langchain
-langchain-google-genai
+langchain-groq
 pydantic
+pydantic-settings
 python-dotenv
 cachetools
+slowapi
+python-json-logger
+sentry-sdk[fastapi]
+redis
