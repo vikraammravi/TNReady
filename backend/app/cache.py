@@ -20,7 +20,7 @@ logger = logging.getLogger("tnready.cache")
 TTL_SECONDS = 3600
 MAX_ENTRIES = 500
 # Bump when prompt/scoring semantics change so stale entries are not reused.
-CACHE_VERSION = "v2"
+CACHE_VERSION = "v3"
 
 
 def _key(resume_text: str, job_description: str) -> str:

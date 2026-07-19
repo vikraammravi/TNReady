@@ -165,23 +165,21 @@ Apply them strictly — a wrong verdict here costs the user a denied entry.
      hard requirement, or red flags are unfixable.
 
 5. CONFIDENCE LABEL:
-   - "high": ≥80% of listed duties match the chosen TN category's official duties.
-   - "medium": 50-79% match, or title mismatch requires support-letter rewrite.
-   - "low": <50% match, or category fit is a stretch.
+   Computed in Python from duty_matches — do NOT output confidence_label.
 """
 
 OUTPUT_INSTRUCTIONS = """
 === OUTPUT REQUIREMENTS ===
 
 Return ONLY a JSON object matching the LLMOutput schema. No prose, no markdown.
-Do NOT invent keyword_match_score / matched_keywords / missing_keywords — those are computed in Python.
+Do NOT invent keyword_match_score / matched_keywords / missing_keywords /
+confidence_label — those are computed in Python.
 
 Field-by-field guidance:
 
 - status: one of "eligible" | "needs_work" | "not_eligible". Apply the rubric above.
 - tn_category: pick the single best-fit category from the list. If "not_eligible",
   state the closest category you considered and why it failed (one short phrase).
-- confidence_label: "high" | "medium" | "low" per the rubric.
 - degree_match: true if the user's degree (from resume) satisfies the chosen
   category's requirement. false otherwise.
 - duty_matches: extract at most 5 concrete duty phrases verbatim from the job

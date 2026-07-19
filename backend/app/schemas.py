@@ -24,8 +24,8 @@ class DutyMatch(BaseModel):
 class LLMOutput(BaseModel):
     """Structured fields filled by the LLM (tool/JSON schema).
 
-    Keyword score fields live on AnalysisResponse and are computed in Python
-    (see scoring.py) — never ask the model for them.
+    Keyword score and confidence_label live on AnalysisResponse and are computed
+    in Python (see scoring.py) — never ask the model for them.
 
     List fields intentionally have no maxItems in the schema: Groq rejects the
     whole tool call if the model exceeds maxItems. Truncate in chains.py after.
@@ -33,7 +33,6 @@ class LLMOutput(BaseModel):
 
     status: Literal["eligible", "needs_work", "not_eligible"]
     tn_category: str
-    confidence_label: Literal["high", "medium", "low"]
     degree_match: bool
     duty_matches: list[DutyMatch]
     risk_flags: list[str]

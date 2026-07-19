@@ -14,7 +14,7 @@ from app import cache
 from app.config import get_settings
 from app.prompts import build_system_prompt, build_user_prompt
 from app.schemas import AnalysisRequest, AnalysisResponse, LLMOutput
-from app.scoring import compute_keyword_score
+from app.scoring import compute_confidence_label, compute_keyword_score
 
 logger = logging.getLogger("tnready.chains")
 
@@ -168,7 +168,9 @@ async def analyze(request: AnalysisRequest) -> AnalysisResponse:
     result = AnalysisResponse(
         status=llm_out.status,
         tn_category=llm_out.tn_category,
-        confidence_label=llm_out.confidence_label,
+        confidence_label=compute_confidence_label(
+            llm_out.duty_matches, llm_out.status
+        ),
         degree_match=llm_out.degree_match,
         duty_matches=llm_out.duty_matches,
         risk_flags=llm_out.risk_flags,

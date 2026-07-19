@@ -1,4 +1,5 @@
-from app.scoring import compute_keyword_score
+from app.schemas import DutyMatch
+from app.scoring import compute_confidence_label, compute_keyword_score
 
 
 def test_exact_skill_overlap():
@@ -53,3 +54,45 @@ def test_missing_capped_at_ten():
         resume_text="unrelated",
     )
     assert len(missing) == 10
+
+
+def test_confidence_high_when_most_duties_match():
+    duties = [
+        DutyMatch(text="a", matched=True),
+        DutyMatch(text="b", matched=True),
+        DutyMatch(text="c", matched=True),
+        DutyMatch(text="d", matched=True),
+        DutyMatch(text="e", matched=False),
+    ]
+    assert compute_confidence_label(duties, "eligible") == "high"
+
+
+def test_confidence_capped_medium_for_needs_work():
+    duties = [
+        DutyMatch(text="a", matched=True),
+        DutyMatch(text="b", matched=True),
+        DutyMatch(text="c", matched=True),
+        DutyMatch(text="d", matched=True),
+        DutyMatch(text="e", matched=True),
+    ]
+    assert compute_confidence_label(duties, "needs_work") == "medium"
+
+
+def test_confidence_low_for_not_eligible_or_empty():
+    assert compute_confidence_label([], "eligible") == "low"
+    assert (
+        compute_confidence_label(
+            [DutyMatch(text="a", matched=True)], "not_eligible"
+        )
+        == "low"
+    )
+
+
+def test_confidence_medium_mid_band():
+    duties = [
+        DutyMatch(text="a", matched=True),
+        DutyMatch(text="b", matched=True),
+        DutyMatch(text="c", matched=False),
+        DutyMatch(text="d", matched=False),
+    ]
+    assert compute_confidence_label(duties, "eligible") == "medium"

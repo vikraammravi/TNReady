@@ -1,12 +1,18 @@
 """
-Deterministic keyword matching.
+Deterministic scoring helpers.
 
-The LLM extracts two lists (jd_required_keywords, resume_skills). This module
-normalizes them and computes the intersection in Python. No eyeballing.
+The LLM extracts keyword lists and duty matches. This module computes keyword
+overlap and confidence labels in Python — no LLM eyeballing.
 """
+
+from __future__ import annotations
 
 import re
 from functools import lru_cache
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from app.schemas import DutyMatch
 
 # Canonical-name map. Keys are normalized variants → value is canonical form.
 # Extend this as we see misses in production.
@@ -104,3 +110,29 @@ def compute_keyword_score(
     total = len(matched) + len(missing)
     score = round(100 * len(matched) / total) if total else 50
     return score, matched, missing[:MAX_MISSING_KEYWORDS]
+
+
+def compute_confidence_label(
+    duty_matches: list[DutyMatch],
+    status: Literal["eligible", "needs_work", "not_eligible"],
+) -> Literal["high", "medium", "low"]:
+    """Derive confidence from duty-match rate + eligibility status.
+
+    Mirrors the prompt rubric, but deterministically:
+    - not_eligible / no duties → low
+    - ≥80% duties matched → high (capped at medium when status is needs_work)
+    - 50–79% → medium
+    - <50% → low
+    """
+    if status == "not_eligible" or not duty_matches:
+        return "low"
+
+    matched_n = sum(1 for d in duty_matches if d.matched)
+    pct = 100 * matched_n / len(duty_matches)
+
+    if pct >= 80:
+        # Title/letter rewrite still needed — don't claim high confidence.
+        return "medium" if status == "needs_work" else "high"
+    if pct >= 50:
+        return "medium"
+    return "low"

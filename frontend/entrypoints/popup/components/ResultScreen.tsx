@@ -160,6 +160,11 @@ export function ResultScreen({
           </button>
         )}
       </div>
+
+      <p className="disclaimer">
+        Estimate only — not legal advice. CBP officers decide TN admission at
+        the port of entry. Confirm with an immigration attorney for your case.
+      </p>
     </>
   );
 }
